@@ -1,4 +1,5 @@
 from pathlib import Path
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -22,6 +23,18 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",
     )
+
+    @model_validator(mode="after")
+    def validate_and_normalize_db_url(self) -> "Settings":
+        url = self.DATABASE_URL.strip()
+        if url.startswith("postgres://"):
+            url = "postgresql+asyncpg://" + url[len("postgres://") :]
+        elif url.startswith("postgresql://") and not url.startswith("postgresql+asyncpg://"):
+            url = "postgresql+asyncpg://" + url[len("postgresql://") :]
+        self.DATABASE_URL = url
+        if self.ENVIRONMENT == "production" and url.startswith("sqlite"):
+            raise ValueError("Production ENVIRONMENT requires a PostgreSQL DATABASE_URL.")
+        return self
 
 
 settings = Settings()
