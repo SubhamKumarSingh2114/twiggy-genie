@@ -223,7 +223,8 @@ async def run_agent_chat(
     except Exception as exc:
         logging.getLogger(__name__).exception("Agent execution failed")
         await db.rollback()
-        raise RuntimeError(f"Agent execution failed: {type(exc).__name__}") from exc
+        inner = _unwrap_exception(exc)
+        raise RuntimeError(f"Agent execution failed: {type(inner).__name__}: {inner}") from exc
 
     persisted_reply = reply_text
     if tool_summaries:
