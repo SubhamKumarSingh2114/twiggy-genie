@@ -22,6 +22,7 @@ export default function ChatPage() {
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [failedMessage, setFailedMessage] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -38,8 +39,17 @@ export default function ChatPage() {
           setMessages(res.messages);
         }
       })
-      .catch(() => {
-        // Ignore if conversation no longer exists
+      .catch((err) => {
+        if (cancelled) return;
+        if (err instanceof ApiError && err.status === 401) {
+          clearAuthToken();
+          router.replace("/login");
+        } else if (err instanceof ApiError && err.status === 404) {
+          setSavedConversationId(null);
+          setConversationId(null);
+        } else {
+          setError(err instanceof Error ? err.message : "Failed to load conversation history.");
+        }
       });
     return () => {
       cancelled = true;
@@ -55,6 +65,7 @@ export default function ChatPage() {
     if (!text || sending) return;
 
     setError(null);
+    setFailedMessage(null);
     if (!overrideText) setInput("");
     if (!isRetry) {
       setMessages((prev) => [...prev, { role: "user", content: text }]);
@@ -84,6 +95,7 @@ export default function ChatPage() {
         router.replace("/login");
         return;
       }
+      setFailedMessage(text);
       setError(err instanceof Error ? err.message : "Failed to send message.");
     } finally {
       setSending(false);
@@ -202,14 +214,11 @@ export default function ChatPage() {
       {error && (
         <div role="alert" className="mx-5 mb-2 flex items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
           <span>{error}</span>
-          {messages.length > 0 && (
+          {failedMessage && (
             <button
               type="button"
               disabled={sending}
-              onClick={() => {
-                const lastUser = [...messages].reverse().find((m) => m.role === "user");
-                if (lastUser) handleSend(lastUser.content, true);
-              }}
+              onClick={() => handleSend(failedMessage, true)}
               className="shrink-0 rounded border border-red-300 bg-white px-2 py-0.5 font-semibold text-red-700 hover:bg-red-100"
             >
               Retry
