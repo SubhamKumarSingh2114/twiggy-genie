@@ -3,7 +3,7 @@
 import { KeyboardEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Bot, CheckCircle2, Loader2, Send, Sparkles, User as UserIcon, Wrench } from "lucide-react";
-import { ApiError, sendChatMessage } from "@/lib/api";
+import { ApiError, getConversationHistory, sendChatMessage } from "@/lib/api";
 import { clearAuthToken, getAuthToken, getSavedConversationId, setSavedConversationId } from "@/lib/auth";
 import type { AgentAction } from "@/types/api";
 
@@ -27,20 +27,38 @@ export default function ChatPage() {
   useEffect(() => {
     if (!getAuthToken()) {
       router.replace("/login");
+      return;
     }
+    const savedId = getSavedConversationId();
+    if (!savedId) return;
+    let cancelled = false;
+    getConversationHistory(savedId)
+      .then((res) => {
+        if (!cancelled && res.messages.length > 0) {
+          setMessages(res.messages);
+        }
+      })
+      .catch(() => {
+        // Ignore if conversation no longer exists
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [router]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, sending]);
 
-  async function handleSend(overrideText?: string) {
+  async function handleSend(overrideText?: string, isRetry = false) {
     const text = (overrideText ?? input).trim();
     if (!text || sending) return;
 
     setError(null);
     if (!overrideText) setInput("");
-    setMessages((prev) => [...prev, { role: "user", content: text }]);
+    if (!isRetry) {
+      setMessages((prev) => [...prev, { role: "user", content: text }]);
+    }
     setSending(true);
 
     try {
@@ -190,7 +208,7 @@ export default function ChatPage() {
               disabled={sending}
               onClick={() => {
                 const lastUser = [...messages].reverse().find((m) => m.role === "user");
-                if (lastUser) handleSend(lastUser.content);
+                if (lastUser) handleSend(lastUser.content, true);
               }}
               className="shrink-0 rounded border border-red-300 bg-white px-2 py-0.5 font-semibold text-red-700 hover:bg-red-100"
             >

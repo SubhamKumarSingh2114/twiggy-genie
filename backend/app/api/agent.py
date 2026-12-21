@@ -2,12 +2,14 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, Field
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.agent.agent_service import run_agent_chat
 from app.core.security import bearer_scheme, get_current_user
 from app.db.session import get_db
-from app.models import User
+from app.models import Conversation, User
 
 router = APIRouter(prefix="/api/agent", tags=["agent"])
 
@@ -44,3 +46,31 @@ async def agent_chat(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
     except RuntimeError as exc:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc))
+
+
+@router.get("/conversations/{conversation_id}")
+async def get_conversation_history(
+    conversation_id: int,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    conv = (
+        await db.execute(
+            select(Conversation)
+            .options(selectinload(Conversation.messages))
+            .where(Conversation.id == conversation_id, Conversation.user_id == current_user.id)
+        )
+    ).scalar_one_or_none()
+    if conv is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Conversation not found")
+
+    return {
+        "conversation_id": conv.id,
+        "messages": [
+            {
+                "role": "assistant" if m.role == "model" else "user",
+                "content": m.content.split("\n", 1)[1] if m.role == "model" and m.content.startswith("[Tools:") and "\n" in m.content else m.content,
+            }
+            for m in conv.messages
+        ],
+    }

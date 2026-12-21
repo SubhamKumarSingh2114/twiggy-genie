@@ -165,3 +165,9 @@ export function cancelOrder(orderId: number, reason = ""): Promise<CancelOrderRe
     true
   );
 }
+
+export function getConversationHistory(
+  conversationId: number
+): Promise<{ conversation_id: number; messages: { role: "user" | "assistant"; content: string }[] }> {
+  return request(`/api/agent/conversations/${conversationId}`, { method: "GET" }, true);
+}
