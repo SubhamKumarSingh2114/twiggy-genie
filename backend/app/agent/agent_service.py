@@ -113,6 +113,7 @@ async def run_agent_chat(
 
     actions: list[dict] = []
     tool_summaries: list[str] = []
+    seen_tool_calls: set[str] = set()
     previewed_in_current_turn = False
     requires_confirmation = conv.confirmation_state in (
         "AWAITING_ORDER_CONFIRMATION",
@@ -178,6 +179,16 @@ async def run_agent_chat(
                         result_payload = {"error": blocked_reason}
                         actions.append({"tool": tool_name, "status": "blocked", "reason": blocked_reason})
                     else:
+                        call_key = f"{tool_name}:{json.dumps(tool_args, sort_keys=True)}"
+                        if call_key in seen_tool_calls:
+                            result_payload = {
+                                "note": "Already executed with identical arguments in this turn. Use the previous result to answer the user."
+                            }
+                            tool_response_parts.append(
+                                types.Part.from_function_response(name=tool_name, response=result_payload)
+                            )
+                            continue
+                        seen_tool_calls.add(call_key)
                         try:
                             mcp_res = await mcp_session.call_tool(tool_name, tool_args)
                             raw_text = "".join(

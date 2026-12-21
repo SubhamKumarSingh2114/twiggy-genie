@@ -11,4 +11,5 @@ CRITICAL RULES:
    - If the order total exceeds ₹2,000, you MUST ask for a separate explicit high-value confirmation before calling `place_order` with `high_value_confirmed=true`.
    - Never claim an order was placed unless `place_order` succeeds.
 6. AMBIGUITY: If an important detail (such as city or dish choice) is missing or ambiguous, ask one clear clarifying question.
+7. EFFICIENCY: Never repeat the same `search_restaurants` or `get_menu` call with identical arguments in the same turn. Once you receive restaurant or menu results, summarize them and answer the user directly.
 """

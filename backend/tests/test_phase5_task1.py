@@ -476,3 +476,34 @@ async def test_cancel_and_multi_tool_calls_return_final_reply(client: AsyncClien
     assert len(data["actions"]) == 2
     assert data["reply"] != ""
     assert "cancel_order" in data["reply"]
+
+
+@pytest.mark.asyncio
+async def test_duplicate_search_restaurants_deduplicated(client: AsyncClient, monkeypatch):
+    t1 = await _get_token(client)
+    h1 = {"Authorization": f"Bearer {t1}"}
+
+    mcp_client = FakeMCPClient({"search_restaurants": {"total": 1, "items": [{"id": "R001", "name": "Spice Hub"}]}})
+
+    @asynccontextmanager
+    async def fake_factory(token):
+        yield mcp_client
+
+    g = FakeGemini(
+        [
+            _make_fc_response("search_restaurants", {"city": "Bengaluru"}),
+            _make_fc_response("search_restaurants", {"city": "Bengaluru"}),
+            _make_text_response("Here is Spice Hub in Bengaluru."),
+        ]
+    )
+
+    async def fake_run(db, user, bearer_token, message, conversation_id=None):
+        return await agent_service.run_agent_chat(
+            db, user, bearer_token, message, conversation_id, gemini_client=g, mcp_session_factory=fake_factory
+        )
+
+    monkeypatch.setattr("app.api.agent.run_agent_chat", fake_run)
+    res = await client.post("/api/agent/chat", headers=h1, json={"message": "Find veg food in Bengaluru"})
+    assert res.status_code == 200
+    assert len(mcp_client.calls) == 1
+    assert "Spice Hub" in res.json()["reply"]
