@@ -48,7 +48,7 @@ async def default_mcp_session_factory(bearer_token: str):
     mcp_url = f"{settings.BACKEND_URL.rstrip('/')}/mcp/"
     headers = {"Authorization": f"Bearer {bearer_token}"}
     async with httpx.AsyncClient(headers=headers, timeout=30.0) as http_client:
-        async with streamable_http_client(mcp_url, http_client=http_client) as (read_stream, write_stream, _):
+        async with streamable_http_client(mcp_url, http_client=http_client) as (read_stream, write_stream):
             async with ClientSession(read_stream, write_stream) as session:
                 await session.initialize()
                 yield session

@@ -8,6 +8,7 @@ from app.api.eval import router as eval_router
 from app.api.orders import router as orders_router
 from app.api.restaurants import router as restaurants_router
 from app.core.config import settings
+from app.data.importer import import_official_dataset, verify_import
 from app.db.session import AsyncSessionLocal, Base, engine
 from app.mcp_server.server import get_mcp_asgi_app, mcp as mcp_server
 from app.services.lifecycle_simulator import LifecycleSimulator
@@ -17,9 +18,12 @@ simulator = LifecycleSimulator(AsyncSessionLocal)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    if settings.ENVIRONMENT != "production":
-        async with engine.begin() as conn:
-            await conn.run_sync(Base.metadata.create_all)
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    async with AsyncSessionLocal() as session:
+        counts = await verify_import(session)
+        if counts["restaurants"] == 0:
+            await import_official_dataset(session)
     simulator.start()
     async with mcp_server.session_manager.run():
         try:
