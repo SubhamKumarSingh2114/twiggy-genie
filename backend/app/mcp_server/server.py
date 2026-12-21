@@ -123,19 +123,19 @@ async def place_order(confirmation_id: str, high_value_confirmed: bool = False) 
 
 
 @mcp.tool()
-async def track_order(order_id: int) -> dict:
+async def track_order(order_id: int | float | str) -> dict:
     """Track the authenticated user's order status and status history."""
     async with db_session_module.AsyncSessionLocal() as db:
         user = await _get_authenticated_user(db)
-        return await order_service.track_order(db, user, order_id)
+        return await order_service.track_order(db, user, int(order_id))
 
 
 @mcp.tool()
-async def cancel_order(order_id: int, reason: str = "") -> dict:
+async def cancel_order(order_id: int | float | str, reason: str = "") -> dict:
     """Cancel an eligible order belonging to the authenticated user."""
     async with db_session_module.AsyncSessionLocal() as db:
         user = await _get_authenticated_user(db)
-        return await order_service.cancel_order(db, user, order_id, reason)
+        return await order_service.cancel_order(db, user, int(order_id), reason)
 
 
 class BearerAuthMCPMiddleware:
