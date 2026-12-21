@@ -507,3 +507,43 @@ async def test_duplicate_search_restaurants_deduplicated(client: AsyncClient, mo
     assert res.status_code == 200
     assert len(mcp_client.calls) == 1
     assert "Spice Hub" in res.json()["reply"]
+
+
+@pytest.mark.asyncio
+async def test_menu_strict_price_and_duplicate_get_menu_prevented(client: AsyncClient, monkeypatch):
+    t1 = await _get_token(client, diet="veg")
+    h1 = {"Authorization": f"Bearer {t1}"}
+
+    mcp_client = FakeMCPClient(
+        {
+            "get_menu": {
+                "restaurant_id": "R001",
+                "dishes": [
+                    {"id": "D0001", "name": "Veg Thali", "veg_type": "veg", "price": 250.0},
+                ],
+            }
+        }
+    )
+
+    @asynccontextmanager
+    async def fake_factory(token):
+        yield mcp_client
+
+    g = FakeGemini(
+        [
+            _make_fc_response("get_menu", {"restaurant_id": "R001", "max_price": 299.99}),
+            _make_fc_response("get_menu", {"restaurant_id": "R001", "max_price": 299.99}),
+            _make_text_response("Veg Thali (₹250) is available."),
+        ]
+    )
+
+    async def fake_run(db, user, bearer_token, message, conversation_id=None):
+        return await agent_service.run_agent_chat(
+            db, user, bearer_token, message, conversation_id, gemini_client=g, mcp_session_factory=fake_factory
+        )
+
+    monkeypatch.setattr("app.api.agent.run_agent_chat", fake_run)
+    res = await client.post("/api/agent/chat", headers=h1, json={"message": "Show veg dishes under ₹300 at R001"})
+    assert res.status_code == 200
+    assert len(mcp_client.calls) == 1
+    assert "Veg Thali" in res.json()["reply"]

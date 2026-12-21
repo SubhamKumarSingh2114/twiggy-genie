@@ -61,12 +61,12 @@ async def search_restaurants(
 
 
 @mcp.tool()
-async def get_menu(restaurant_id: str) -> dict:
-    """Get a restaurant's menu filtered by the authenticated user's dietary and allergen restrictions."""
+async def get_menu(restaurant_id: str, max_price: Optional[float] = None) -> dict:
+    """Get a restaurant's menu filtered by the authenticated user's dietary and allergen restrictions, and optional max_price."""
     async with db_session_module.AsyncSessionLocal() as db:
         user = await _get_authenticated_user(db)
         restaurant, dishes = await restaurant_service.get_restaurant_menu(
-            db, restaurant_id, user.profile
+            db, restaurant_id, user.profile, max_price=max_price
         )
         return {
             "restaurant_id": restaurant.id,
