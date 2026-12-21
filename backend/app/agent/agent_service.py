@@ -1,7 +1,9 @@
 import json
+import logging
 import re
 from contextlib import asynccontextmanager
 from typing import Any, Optional
+import httpx
 from google.genai import types
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
@@ -45,10 +47,11 @@ def _parse_confirmation_intent(text: str) -> str:
 async def default_mcp_session_factory(bearer_token: str):
     mcp_url = f"{settings.BACKEND_URL.rstrip('/')}/mcp/"
     headers = {"Authorization": f"Bearer {bearer_token}"}
-    async with streamable_http_client(mcp_url, headers=headers) as (read_stream, write_stream, _):
-        async with ClientSession(read_stream, write_stream) as session:
-            await session.initialize()
-            yield session
+    async with httpx.AsyncClient(headers=headers, timeout=30.0) as http_client:
+        async with streamable_http_client(mcp_url, http_client=http_client) as (read_stream, write_stream, _):
+            async with ClientSession(read_stream, write_stream) as session:
+                await session.initialize()
+                yield session
 
 
 async def run_agent_chat(
@@ -218,6 +221,7 @@ async def run_agent_chat(
             else:
                 reply_text = "I reached the maximum number of steps for this request. Please try again."
     except Exception as exc:
+        logging.getLogger(__name__).exception("Agent execution failed")
         await db.rollback()
         raise RuntimeError(f"Agent execution failed: {type(exc).__name__}") from exc
 
