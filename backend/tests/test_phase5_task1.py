@@ -430,3 +430,49 @@ async def test_conversation_history_endpoint_and_isolation(client: AsyncClient, 
     # Other user gets 404
     h2 = await client.get(f"/api/agent/conversations/{cid}", headers={"Authorization": f"Bearer {t2}"})
     assert h2.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_cancel_and_multi_tool_calls_return_final_reply(client: AsyncClient, monkeypatch):
+    t1 = await _get_token(client)
+    h1 = {"Authorization": f"Bearer {t1}"}
+
+    mcp_client = FakeMCPClient(
+        {
+            "cancel_order": {"order_id": 8, "status": "CANCELLED"},
+            "track_order": {"order_id": 8, "status": "CANCELLED", "history": []},
+        }
+    )
+
+    @asynccontextmanager
+    async def fake_factory(token):
+        yield mcp_client
+
+    # Two tool calls in one turn followed by empty text -> fallback summary must be non-empty
+    multi_fc = SimpleNamespace(
+        candidates=[
+            SimpleNamespace(
+                content=types.Content(
+                    role="model",
+                    parts=[
+                        types.Part(function_call=types.FunctionCall(name="cancel_order", args={"order_id": 8})),
+                        types.Part(function_call=types.FunctionCall(name="track_order", args={"order_id": 8})),
+                    ],
+                )
+            )
+        ]
+    )
+    g = FakeGemini([multi_fc, _make_text_response("")])
+
+    async def fake_run(db, user, bearer_token, message, conversation_id=None):
+        return await agent_service.run_agent_chat(
+            db, user, bearer_token, message, conversation_id, gemini_client=g, mcp_session_factory=fake_factory
+        )
+
+    monkeypatch.setattr("app.api.agent.run_agent_chat", fake_run)
+    res = await client.post("/api/agent/chat", headers=h1, json={"message": "Cancel order #8"})
+    assert res.status_code == 200
+    data = res.json()
+    assert len(data["actions"]) == 2
+    assert data["reply"] != ""
+    assert "cancel_order" in data["reply"]

@@ -142,6 +142,9 @@ async def run_agent_chat(
                     reply_text = "".join(
                         p.text for p in candidate.content.parts if getattr(p, "text", None)
                     ).strip()
+                    if not reply_text and actions:
+                        summary_parts = [f"{a['tool']} ({a['status']})" for a in actions]
+                        reply_text = f"Completed actions: {', '.join(summary_parts)}."
                     break
 
                 tool_response_parts: list[types.Part] = []
