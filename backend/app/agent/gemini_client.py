@@ -1,3 +1,4 @@
+import asyncio
 from typing import Any
 from google import genai
 from google.genai import types
@@ -44,12 +45,23 @@ class GeminiClient:
     ) -> types.GenerateContentResponse:
         if self._client is None:
             raise RuntimeError("GEMINI_API_KEY is not configured.")
-        return await self._client.aio.models.generate_content(
-            model=self.model,
-            contents=contents,
-            config=types.GenerateContentConfig(
-                system_instruction=SYSTEM_PROMPT,
-                tools=tools,
-                temperature=0.2,
-            ),
-        )
+        last_exc: Exception | None = None
+        for attempt in range(3):
+            try:
+                return await self._client.aio.models.generate_content(
+                    model=self.model,
+                    contents=contents,
+                    config=types.GenerateContentConfig(
+                        system_instruction=SYSTEM_PROMPT,
+                        tools=tools,
+                        temperature=0.2,
+                    ),
+                )
+            except Exception as exc:
+                last_exc = exc
+                msg = str(exc)
+                if ("503" in msg or "429" in msg or "UNAVAILABLE" in msg) and attempt < 2:
+                    await asyncio.sleep(1.5 * (attempt + 1))
+                    continue
+                raise
+        raise last_exc  # pragma: no cover
