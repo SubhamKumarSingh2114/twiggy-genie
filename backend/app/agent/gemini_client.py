@@ -9,15 +9,22 @@ from app.core.config import settings
 def mcp_tools_to_gemini_declarations(mcp_tools: list[Any]) -> list[types.Tool]:
     declarations = []
     for t in mcp_tools:
-        schema = t.inputSchema if hasattr(t, "inputSchema") else t.get("inputSchema", {})
+        if isinstance(t, dict):
+            schema = t.get("inputSchema") or t.get("input_schema") or {}
+            name = t["name"]
+            desc = t.get("description", "") or ""
+        else:
+            schema = getattr(t, "inputSchema", None) or getattr(t, "input_schema", None) or {}
+            name = t.name
+            desc = getattr(t, "description", "") or ""
         # Clean JSON schema fields not supported by Gemini FunctionDeclaration
         cleaned_schema = {
             k: v for k, v in schema.items() if k in ("type", "properties", "required")
         }
         declarations.append(
             types.FunctionDeclaration(
-                name=t.name if hasattr(t, "name") else t["name"],
-                description=(t.description if hasattr(t, "description") else t.get("description", "")) or "",
+                name=name,
+                description=desc,
                 parameters=cleaned_schema if cleaned_schema.get("properties") else None,
             )
         )
