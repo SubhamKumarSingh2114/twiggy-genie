@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { AlertTriangle, CheckCircle2, Clock, Flame, Loader2, Plus, ShoppingCart, Star, XCircle } from "lucide-react";
 import { addCartItem, ApiError, getRestaurantMenu } from "@/lib/api";
 import { clearAuthToken, getAuthToken } from "@/lib/auth";
+import { formatINR } from "@/lib/format";
 import type { MenuResponse } from "@/types/api";
 
 function RestaurantMenuContent() {
@@ -148,7 +149,7 @@ function RestaurantMenuContent() {
               <div>
                 <div className="flex items-start justify-between gap-2">
                   <h2 className="text-base font-bold text-slate-900">{d.name}</h2>
-                  <span className="text-base font-bold text-slate-900">₹{d.price}</span>
+                  <span className="text-base font-bold text-slate-900">{formatINR(d.price)}</span>
                 </div>
 
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Clock, Loader2, Package, RefreshCw, XCircle } from "lucide-react";
 import { ApiError, cancelOrder, listOrders, trackOrder } from "@/lib/api";
 import { clearAuthToken, getAuthToken } from "@/lib/auth";
+import { formatINR } from "@/lib/format";
 import type { OrderSummary, OrderTrackResponse } from "@/types/api";
 
 const CANCELLABLE = new Set(["PLACED", "ACCEPTED", "PREPARING"]);
@@ -169,7 +170,7 @@ export default function OrdersPage() {
 
                 <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-slate-600">
                   <span>{o.item_count} item(s)</span>
-                  <span className="font-semibold text-slate-900">₹{o.total_amount}</span>
+                  <span className="font-semibold text-slate-900">{formatINR(o.total_amount)}</span>
                   <span className="inline-flex items-center gap-1">
                     <Clock className="h-3.5 w-3.5" />
                     ETA {o.eta_minutes} mins

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Loader2, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { ApiError, clearCart, getCart, removeCartItem, updateCartItem } from "@/lib/api";
 import { clearAuthToken, getAuthToken } from "@/lib/auth";
+import { formatINR } from "@/lib/format";
 import type { CartResponse } from "@/types/api";
 
 export default function CartPage() {
@@ -136,7 +137,7 @@ export default function CartPage() {
               <div key={item.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="font-semibold text-slate-900">{item.dish_name}</h2>
-                  <p className="text-xs text-slate-500">₹{item.unit_price} each</p>
+                  <p className="text-xs text-slate-500">{formatINR(item.unit_price)} each</p>
                 </div>
 
                 <div className="flex items-center justify-between gap-4 sm:justify-end">
@@ -162,7 +163,7 @@ export default function CartPage() {
                     </button>
                   </div>
 
-                  <span className="w-20 text-right font-semibold text-slate-900">₹{item.line_total}</span>
+                  <span className="w-24 text-right font-semibold text-slate-900">{formatINR(item.line_total)}</span>
 
                   <button
                     type="button"
@@ -181,15 +182,15 @@ export default function CartPage() {
           <div className="rounded-xl border border-orange-100 bg-white p-5 shadow-xs space-y-2 text-sm">
             <div className="flex justify-between text-slate-600">
               <span>Subtotal</span>
-              <span>₹{cart.subtotal}</span>
+              <span>{formatINR(cart.subtotal)}</span>
             </div>
             <div className="flex justify-between text-slate-600">
               <span>Delivery Fee</span>
-              <span>₹{cart.delivery_fee}</span>
+              <span>{formatINR(cart.delivery_fee)}</span>
             </div>
             <div className="flex justify-between border-t border-slate-100 pt-2 text-base font-bold text-slate-900">
               <span>Total</span>
-              <span>₹{cart.total}</span>
+              <span>{formatINR(cart.total)}</span>
             </div>
           </div>
         </div>

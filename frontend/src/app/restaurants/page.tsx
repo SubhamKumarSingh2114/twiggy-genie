@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Clock, Loader2, MapPin, Search, Star, Store, XCircle } from "lucide-react";
 import { ApiError, searchRestaurants } from "@/lib/api";
 import { clearAuthToken, getAuthToken } from "@/lib/auth";
+import { formatPriceBand } from "@/lib/format";
 import type { RestaurantOut } from "@/types/api";
 
 const CITIES = ["", "Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
@@ -32,6 +33,11 @@ export default function RestaurantsPage() {
         router.replace("/login");
         return;
       }
+      if (maxEta) {
+        setError("Delivery coordinates are required to filter by Max ETA. Please clear Max ETA or allow location access.");
+        setLoading(false);
+        return;
+      }
       setLoading(true);
       setError(null);
       try {
@@ -40,7 +46,6 @@ export default function RestaurantsPage() {
           cuisine: cuisine.trim() || undefined,
           min_rating: minRating ? Number(minRating) : undefined,
           price_band: priceBand ? Number(priceBand) : undefined,
-          max_eta_minutes: maxEta ? Number(maxEta) : undefined,
           limit: PAGE_SIZE,
           offset: targetOffset,
         });
@@ -251,7 +256,7 @@ export default function RestaurantsPage() {
                     <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
                     {r.rating.toFixed(1)}
                   </span>
-                  <span>{"₹".repeat(r.price_band)}</span>
+                  <span>{formatPriceBand(r.price_band)}</span>
                   {r.eta && (
                     <span className="inline-flex items-center gap-1">
                       <Clock className="h-3.5 w-3.5" />
