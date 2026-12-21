@@ -28,6 +28,12 @@ AFFIRMATIVE_INTENT_RE = re.compile(
 )
 
 
+def _unwrap_exception(exc: BaseException) -> BaseException:
+    while isinstance(exc, BaseExceptionGroup) and exc.exceptions:
+        exc = exc.exceptions[0]
+    return exc
+
+
 def _parse_confirmation_intent(text: str) -> str:
     """
     Conservative confirmation intent parser:
