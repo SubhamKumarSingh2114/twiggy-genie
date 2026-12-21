@@ -10,6 +10,15 @@ Twiggy Genie is a full-stack AI food-ordering platform consisting of three conne
 
 ---
 
+## 🌐 Live Application & Deployment Links
+
+- **Frontend Application:** [https://twiggy-genie-delta.vercel.app](https://twiggy-genie-delta.vercel.app) — Next.js web interface for restaurant discovery, menu browsing, cart management, and order tracking.
+- **Genie AI Chat:** [https://twiggy-genie-delta.vercel.app/chat](https://twiggy-genie-delta.vercel.app/chat) — Conversational AI food-ordering assistant powered by Gemini and MCP.
+- **Backend API:** [https://twiggy-genie-yykc.onrender.com](https://twiggy-genie-yykc.onrender.com) — FastAPI REST commerce service hosted on Render with PostgreSQL.
+- **MCP Server Endpoint:** [https://twiggy-genie-yykc.onrender.com/mcp](https://twiggy-genie-yykc.onrender.com/mcp) — Streamable HTTP MCP endpoint exposing all 8 authenticated commerce tools.
+
+---
+
 ## Key Features
 - **Official Dataset**: 120 restaurants (`R001`–`R120`), 3,000 dishes (`D0001`–`D3000`), and 40 sample intents.
 - **Strict Backend Guardrails**:
